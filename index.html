@@ -249,6 +249,28 @@ textarea{width:100%;min-height:80px;resize:vertical}
   .stats .stat b{font-size:1.5rem}
 }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+
+/* meals */
+.chips{display:flex;gap:6px;align-items:center}
+.chip{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.chip small{font-size:.68rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.chip b{font-family:var(--display);font-size:1.15rem}
+.chip.now{border-color:var(--good)}
+.chip.on{background:var(--good);border-color:var(--good);color:#fff}
+.chip.on small{color:inherit}
+.meal{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.meal.ate{border-color:var(--good)}
+.meal.ate h3{color:var(--muted)}
+.mh{display:flex;flex-direction:column;gap:4px}
+.recipe summary{cursor:pointer;font-weight:600;font-size:.9rem;color:var(--muted)}
+.ing,.how{margin:10px 0 0;padding-left:20px;display:grid;gap:4px;font-size:.9rem}
+.ing{list-style:none;padding-left:0}
+.ing li span{display:inline-block;min-width:68px;font-weight:600}
+.how li{color:var(--fg)}
+.shop{list-style:none;margin:0;padding:0;display:grid;gap:0;font-size:.9rem}
+.shop li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.shop li:last-child{border-bottom:0}
+.warnt strong{color:var(--warn)}
 </style>
 
 <div id="app"></div>
@@ -831,11 +853,120 @@ const safety=k=>SAFE[k]||SAFE.STAND;
 return{keyFor,play,still,stop,thumbs,safety,tempo:k=>resolve(k).dur||2600,keys:()=>Object.keys(A)};
 })();
 
+/* ============================== MEALS ============================== */
+/* Home-cooked, 3 meals + 2 snacks. kcal and protein (p) are approximate, per portion as listed.
+   ing: [amount, unit, item]. Amount null = to taste. */
+const MEALS={
+breakfast:[
+ {id:'b1',n:'Protein porridge',kcal:430,p:37,veg:1,min:8,ing:[[50,'g','rolled oats'],[200,'ml','skimmed milk'],[30,'g','whey protein'],[0.5,'','banana']],how:['Simmer oats in the milk and 100 ml water for 4–5 min, stirring.','Take off the heat, stir in the whey with a splash of water.','Top with sliced banana.']},
+ {id:'b2',n:'Veggie omelette & toast',kcal:410,p:29,veg:1,min:10,ing:[[2,'','eggs'],[100,'g','egg whites'],[20,'g','feta'],[1,'handful','spinach'],[60,'g','mushrooms'],[1,'','tomato'],[1,'slice','wholegrain bread'],[1,'tsp','olive oil']],how:['Soften mushrooms and spinach in the oil, 3 min.','Whisk eggs and whites, pour in, cook on medium until almost set.','Crumble feta on top, fold. Serve with toast and sliced tomato.']},
+ {id:'b3',n:'Smoked salmon scramble',kcal:430,p:34,veg:0,min:8,ing:[[3,'','eggs'],[50,'g','smoked salmon'],[1,'slice','sourdough bread'],[6,'','cherry tomatoes'],[null,'','chives']],how:['Scramble the eggs slowly in a non-stick pan with a spray of oil.','Fold in torn salmon and chives off the heat.','Serve on toasted sourdough with the tomatoes.']},
+ {id:'b4',n:'Breakfast burrito',kcal:440,p:28,veg:1,min:10,ing:[[1,'','wholewheat tortilla'],[2,'','eggs'],[40,'g','black beans'],[20,'g','light cheddar'],[2,'tbsp','salsa'],[0.5,'','pepper']],how:['Fry diced pepper 2 min, add beans to warm through.','Scramble the eggs in the same pan.','Fill the warm tortilla with eggs, beans, cheese and salsa; roll and toast seam-side down 1 min.']},
+ {id:'b5',n:'Berry yogurt oat bowl',kcal:375,p:31,veg:1,min:3,ing:[[250,'g','0% Greek yogurt'],[40,'g','rolled oats'],[100,'g','mixed berries'],[10,'g','honey']],how:['No cooking: mix yogurt and oats (or leave overnight).','Top with berries and honey.']},
+],
+lunch:[
+ {id:'l1',n:'Chicken quinoa bowl',kcal:435,p:36,veg:0,min:20,ing:[[120,'g','chicken breast'],[60,'g','quinoa (dry)'],[0.5,'','cucumber'],[1,'','tomato'],[1,'handful','spinach'],[1,'tsp','olive oil'],[0.5,'','lemon']],how:['Rinse quinoa, simmer in 2× water for 15 min.','Season chicken, grill or pan-fry 6 min a side until cooked through; slice.','Toss quinoa with chopped veg, oil and lemon; top with chicken.']},
+ {id:'l2',n:'Tuna & white bean salad',kcal:450,p:40,veg:0,min:10,ing:[[1,'can','tuna in water'],[120,'g','cannellini beans'],[0.25,'','red onion'],[1,'handful','rocket'],[1,'','tomato'],[1,'tsp','olive oil'],[1,'','wholemeal pitta']],how:['Drain tuna and beans.','Mix with sliced onion, tomato, rocket, oil, lemon or vinegar.','Serve with the toasted pitta.']},
+ {id:'l3',n:'Turkey chilli & rice',kcal:470,p:37,veg:0,min:30,batch:1,ing:[[125,'g','5% turkey mince'],[80,'g','kidney beans'],[200,'g','chopped tomatoes'],[0.5,'','onion'],[0.5,'','pepper'],[40,'g','basmati rice (dry)'],[null,'','chilli powder, cumin']],how:['Brown the mince with onion and pepper, no oil needed.','Add spices, tomatoes and beans; simmer 20 min.','Serve with rice. Make 4 portions and keep 3 in the fridge or freezer.']},
+ {id:'l4',n:'Red lentil soup & yogurt',kcal:450,p:33,veg:1,min:30,batch:1,ing:[[60,'g','red lentils (dry)'],[1,'','carrot'],[0.5,'','onion'],[1,'stick','celery'],[1,'tsp','olive oil'],[150,'g','0% Greek yogurt'],[20,'g','feta'],[null,'','stock cube, cumin']],how:['Soften onion, carrot and celery in the oil, 5 min.','Add lentils, cumin and 500 ml stock; simmer 20 min, blend.','Serve with a big spoon of yogurt and crumbled feta. Freezes well.']},
+ {id:'l5',n:'Chicken & avocado wrap',kcal:450,p:38,veg:0,min:15,ing:[[1,'','wholewheat tortilla'],[100,'g','chicken breast'],[30,'g','avocado'],[30,'g','tzatziki'],[1,'handful','lettuce'],[1,'','tomato']],how:['Pan-fry or grill the chicken 5–6 min a side, slice.','Spread tortilla with tzatziki and mashed avocado.','Add chicken, lettuce and tomato; roll tight.']},
+],
+dinner:[
+ {id:'d1',n:'Lemon salmon, potatoes & greens',kcal:465,p:35,veg:0,min:25,ing:[[130,'g','salmon fillet'],[200,'g','baby potatoes'],[150,'g','broccoli or green beans'],[0.5,'','lemon'],[null,'','dill or parsley']],how:['Boil potatoes 15 min.','Bake salmon at 200 °C for 12–14 min with lemon slices.','Steam greens for the last 5 min. Season with lemon and herbs.']},
+ {id:'d2',n:'Chicken stir-fry & rice',kcal:470,p:43,veg:0,min:20,ing:[[150,'g','chicken breast'],[250,'g','stir-fry vegetables'],[1,'tbsp','light soy sauce'],[1,'tsp','sesame oil'],[50,'g','basmati rice (dry)'],[null,'','garlic, ginger']],how:['Cook rice.','Stir-fry sliced chicken in the oil on high heat, 5 min.','Add garlic, ginger and vegetables, 3 min; finish with soy.']},
+ {id:'d3',n:'Beef ragù pasta',kcal:470,p:33,veg:0,min:30,ing:[[100,'g','5% beef mince'],[60,'g','wholewheat pasta (dry)'],[200,'g','passata'],[1,'','courgette'],[0.5,'','onion'],[10,'g','parmesan']],how:['Brown mince with onion; add grated courgette.','Pour in passata, season, simmer 15 min.','Toss with cooked pasta; top with parmesan.']},
+ {id:'d4',n:'Tofu & chickpea curry',kcal:510,p:29,veg:1,min:25,ing:[[150,'g','firm tofu'],[60,'g','chickpeas'],[200,'g','chopped tomatoes'],[50,'ml','light coconut milk'],[1,'handful','spinach'],[0.5,'','onion'],[40,'g','basmati rice (dry)'],[null,'','curry powder, garlic']],how:['Press and cube tofu; dry-fry until golden.','Soften onion and garlic, add curry powder, tomatoes, coconut milk and chickpeas; simmer 10 min.','Stir in tofu and spinach. Serve with rice.']},
+ {id:'d5',n:'Turkey burger & sweet potato wedges',kcal:455,p:35,veg:0,min:35,ing:[[125,'g','5% turkey mince'],[200,'g','sweet potato'],[1,'tsp','olive oil'],[20,'g','light cheddar'],[1,'bowl','side salad']],how:['Cut sweet potato into wedges, toss in oil and paprika, bake 200 °C for 30 min.','Season mince, shape a patty, grill or pan-fry 5 min a side; melt cheese on top.','Serve with salad.']},
+ {id:'d6',n:'Fish tacos & slaw',kcal:445,p:40,veg:0,min:20,ing:[[150,'g','cod or white fish'],[2,'','small corn tortillas'],[60,'g','black beans'],[30,'g','avocado'],[50,'g','0% Greek yogurt'],[1,'tsp','olive oil'],[1,'handful','shredded cabbage'],[0.5,'','lime']],how:['Season fish with cumin and paprika; pan-fry in the oil 3 min a side.','Mix yogurt with lime juice; toss with cabbage.','Warm tortillas and beans; fill with fish, slaw and avocado.']},
+],
+snack:[
+ {id:'s1',n:'Apple & peanut butter',kcal:185,p:4,veg:1,min:1,ing:[[1,'','apple'],[15,'g','peanut butter']]},
+ {id:'s2',n:'Greek yogurt & berries',kcal:140,p:15,veg:1,min:1,ing:[[150,'g','0% Greek yogurt'],[50,'g','mixed berries'],[5,'g','honey']]},
+ {id:'s3',n:'2 boiled eggs',kcal:145,p:12,veg:1,min:10,ing:[[2,'','eggs']],how:['Boil 8–9 min, cool in cold water. Boil a batch for the week.']},
+ {id:'s4',n:'Cottage cheese & rice cake',kcal:145,p:19,veg:1,min:2,ing:[[150,'g','low-fat cottage cheese'],[1,'','rice cake'],[0.25,'','cucumber']]},
+ {id:'s5',n:'Protein shake & banana',kcal:200,p:25,veg:1,min:2,ing:[[30,'g','whey protein'],[1,'','small banana']]},
+ {id:'s6',n:'Almonds & orange',kcal:175,p:5,veg:1,min:1,ing:[[20,'g','almonds'],[1,'','orange']]},
+ {id:'s7',n:'Hummus & veg sticks',kcal:135,p:4,veg:1,min:3,ing:[[40,'g','hummus'],[1,'','carrot'],[0.5,'','pepper']]},
+ {id:'s8',n:'Edamame',kcal:120,p:11,veg:1,min:5,ing:[[100,'g','frozen edamame']],how:['Boil 4 min, salt lightly.']},
+],
+};
+const SLOTS=[['breakfast','Breakfast'],['lunch','Lunch'],['dinner','Dinner'],['snack','Snack 1'],['snack','Snack 2']];
+/* Week rotation, Monday first: [breakfast, lunch, dinner, snack, snack] */
+const MEALWEEK=[
+ ['b1','l3','d1','s2','s6'],
+ ['b2','l1','d2','s5','s1'],
+ ['b3','l3','d4','s4','s6'],
+ ['b4','l2','d3','s5','s7'],
+ ['b1','l3','d6','s2','s1'],
+ ['b5','l5','d5','s5','s6'],
+ ['b2','l4','d1','s4','s1'],
+];
+const MEALVEG=['b1','l4','d4','s2','s6'];
+const MEAL={};for(const k in MEALS)for(const m of MEALS[k])MEAL[m.id]=m;
+const MS=()=>{ST.meals=Object.assign({goal:1700,veg:false,swap:{},ate:{}},ST.meals||{});return ST.meals};
+let mealDay=null;
+const wdIdx=dt=>(dt.getDay()+6)%7;
+const addDays=(dt,n)=>{const t=new Date(dt);t.setDate(t.getDate()+n);return t};
+function mealOpts(slot){const m=MS();return MEALS[SLOTS[slot][0]].filter(x=>!m.veg||x.veg)}
+function mealFor(dt,slot){
+  const m=MS(),k=iso(dt)+':'+slot,sw=m.swap[k];
+  if(sw&&MEAL[sw]&&(!m.veg||MEAL[sw].veg))return MEAL[sw];
+  let id=MEALWEEK[wdIdx(dt)][slot];
+  if(m.veg&&!MEAL[id].veg){const o=mealOpts(slot);id=o[wdIdx(dt)%o.length].id}
+  return MEAL[id];
+}
+const dayMeals=dt=>SLOTS.map((_,i)=>mealFor(dt,i));
+const ateSet=dt=>new Set(MS().ate[iso(dt)]||[]);
+function eatenKcal(dt){const a=ateSet(dt);return dayMeals(dt).reduce((s,m,i)=>s+(a.has(i)?m.kcal:0),0)}
+const amt=(a,u)=>a==null?'':`${a===0.5?'½':a===0.25?'¼':a===0.75?'¾':Math.round(a*100)/100}${u?(/^(g|ml)$/.test(u)?u:' '+u):''}`;
+function mealsCard(){
+  const dt=today0(),ms=dayMeals(dt),a=ateSet(dt),goal=MS().goal,ate=eatenKcal(dt);
+  const next=ms.findIndex((_,i)=>!a.has(i));
+  const pct=Math.min(100,Math.round(ate/goal*100));
+  return `<section class="today" style="--tc:var(--good)"><div class="eyebrow">Food today · ${goal} kcal goal</div><h2>${next<0?'All meals eaten':'Next: '+esc(ms[next].n)}</h2>
+  <div class="prog"><div class="pg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><div class="pgt num">${ate} of ${goal} kcal eaten · ${a.size} of 5 meals</div></div>
+  <div class="row"><button class="btn primary" data-act="meals">Meal plan</button></div></section>`;
+}
+function renderMeals(){
+  const m=MS(),dt=mealDay?parseIso(mealDay):today0(),key=iso(dt),ms=dayMeals(dt),a=ateSet(dt);
+  const tot=ms.reduce((s,x)=>s+x.kcal,0),pro=ms.reduce((s,x)=>s+x.p,0),ate=eatenKcal(dt),pct=Math.min(100,Math.round(ate/m.goal*100));
+  const mon=addDays(dt,-wdIdx(dt)),t0=iso(today0());
+  let html=`<header class="top"><div class="wrap"><button class="btn small ghost" data-act="home" aria-label="Back to plan">${ICON.back} Plan</button><div class="brand">MEALS</div></div></header><main class="wrap">`;
+  html+=`<div class="chips" role="tablist"><button class="btn small ghost" data-act="mealweek" data-n="-7" aria-label="Previous week">‹</button>${[0,1,2,3,4,5,6].map(i=>{const d=addDays(mon,i),k=iso(d);return `<button class="chip${k===key?' on':''}${k===t0?' now':''}" role="tab" aria-selected="${k===key}" data-act="mealday" data-date="${k}"><small>${d.toLocaleDateString(undefined,{weekday:'short'})}</small><b class="num">${d.getDate()}</b></button>`}).join('')}<button class="btn small ghost" data-act="mealweek" data-n="7" aria-label="Next week">›</button></div>`;
+  html+=`<section class="today" style="--tc:var(--good)"><div class="eyebrow">${esc(fmtDate(dt))}${key===t0?' · today':''}</div><h1>${tot} kcal</h1>
+  <div class="meta"><span><strong class="num">${pro} g</strong> protein</span><span>Goal <strong class="num">${m.goal}</strong> kcal</span><span class="${Math.abs(tot-m.goal)<=60?'':'warnt'}"><strong class="num">${tot-m.goal>0?'+':''}${tot-m.goal}</strong> vs goal</span></div>
+  <div class="prog"><div class="pg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><div class="pgt num">${ate} kcal eaten · ${Math.max(0,m.goal-ate)} left</div></div></section>`;
+  ms.forEach((x,i)=>{
+    const on=a.has(i),n=mealOpts(i).length;
+    html+=`<article class="meal${on?' ate':''}"><div class="mh"><div class="eyebrow">${SLOTS[i][1]} · <span class="num">${x.min}</span> min${x.batch?' · batch cook':''}</div><h3>${esc(x.n)}</h3><div class="meta"><span><strong class="num">${x.kcal}</strong> kcal</span><span><strong class="num">${x.p} g</strong> protein</span></div></div>
+    <div class="row"><button class="btn small${on?' primary':''}" data-act="ate" data-slot="${i}" aria-pressed="${on}">${on?'✓ Eaten':'Mark eaten'}</button>${n>1?`<button class="btn small ghost" data-act="swap" data-slot="${i}">Swap</button>`:''}</div>
+    <details class="recipe"><summary>Recipe</summary><ul class="ing">${x.ing.map(g=>`<li><span class="num">${amt(g[0],g[1])}</span> ${esc(g[2])}</li>`).join('')}</ul>${x.how?`<ol class="how">${x.how.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}</details></article>`;
+  });
+  const wk=[0,1,2,3,4,5,6].map(i=>addDays(mon,i));
+  const batch=[...new Set(wk.flatMap(d=>dayMeals(d).filter(x=>x.batch).map(x=>x.id)))].map(id=>{const c=wk.reduce((s,d)=>s+dayMeals(d).filter(x=>x.id===id).length,0);return `<li><b>${esc(MEAL[id].n)}</b> × ${c} portions. Cook once on Sunday, keep in the fridge up to 3 days or freeze.</li>`});
+  html+=`<details class="fold"><summary>Buy for ${esc(fmtDate(dt))}</summary><div class="foldbody"><p class="muted" style="font-size:.85rem">Everything this day's meals and snacks need. Skip what you already have.</p>${shopList([dt])}</div></details>`;
+  html+=`<details class="fold"><summary>Shopping list for this week</summary><div class="foldbody">${shopList(wk)}</div></details>`;
+  html+=`<details class="fold"><summary>Cooking tips</summary><div class="foldbody"><ul class="rules">${batch.join('')}<li>Boil a batch of eggs and cook a pot of rice or quinoa at the start of the week.</li><li>Weigh oil with a teaspoon. 1 tbsp is about 120 kcal.</li><li>Season freely: herbs, spices, lemon, garlic, chilli, vinegar are almost free.</li><li>Drink 2–3 L of water a day; more on training days.</li></ul></div></details>`;
+  html+=`<details class="fold"><summary>Meal settings</summary><div class="settings">
+  <div class="set"><label for="meal-goal">Daily calorie goal<small>Plan days are built around 1700 kcal</small></label><input type="number" id="meal-goal" inputmode="numeric" min="1200" max="4000" step="50" value="${m.goal}" style="width:96px"></div>
+  <div class="set"><label for="meal-veg">Vegetarian<small>Only meat-free and fish-free meals</small></label><input type="checkbox" class="switch" id="meal-veg" ${m.veg?'checked':''}></div>
+  <div class="set"><label>Undo swaps for this day</label><button class="btn small ghost" data-act="unswap">Reset day</button></div></div></details>`;
+  html+=`<p class="muted" style="font-size:.8rem">Going from about 2500 to 1700 kcal is a deficit of roughly 800 kcal a day, around 0.5–0.8 kg a week. Calories are approximate. Weigh yourself once a week; if you feel weak in training, add a snack. This is general guidance, not medical advice.</p></main>`;
+  app.innerHTML=html;
+}
+function shopList(days){
+  const map=new Map();
+  for(const d of days)for(const x of dayMeals(d))for(const[a,u,it]of x.ing){const k=it+'|'+(a==null?'':u);const o=map.get(k)||{it,u,a:0,tt:a==null};if(a!=null)o.a+=a;map.set(k,o)}
+  const rows=[...map.values()].sort((p,q)=>p.it.localeCompare(q.it));
+  return `<ul class="shop">${rows.map(o=>`<li><span>${esc(o.it)}</span><span class="num muted">${o.tt?'to taste':amt(Math.round(o.a*100)/100,o.u)}</span></li>`).join('')}</ul>`;
+}
+
 /* ============================== VIEWS ============================== */
 let view='home', viewDay=null, P=null;
 function render(){
   if(view==='player')return renderPlayer();
   if(view==='day')return renderDay(viewDay);
+  if(view==='meals')return renderMeals();
   renderHome();
 }
 function topbar(){return `<header class="top"><div class="wrap"><div class="brand">SOLID CORE <b>90</b></div><button class="btn small ghost themebtn" data-act="theme">${ST.settings.theme==='dark'?'Light mode':'Dark mode'}</button></div></header>`}
@@ -853,6 +984,7 @@ function renderHome(){
   if(after)html+=`<div class="banner"><b>90 days complete. See your results below.</b></div>`;
   if(before)html+=`<div class="banner"><b>Starts ${esc(fmtDate(dateOf(1)))}</b></div>`;
   html+=todayCard(d,live);
+  html+=mealsCard();
   html+=board(cd);
   html+=results();
   html+=`<section class="saver"><h2>Progress file</h2><p class="muted">Keep a copy of your progress as one file. Load it back on any phone or computer.</p><div class="row"><button class="btn primary" data-act="export">Save progress file</button><label class="btn" for="import-file" tabindex="0">Load progress file</label><input type="file" id="import-file" accept=".json,application/json" hidden></div><p class="muted" id="filemsg" style="font-size:.82rem">${ST.fileSavedAt?'Last saved '+esc(new Date(ST.fileSavedAt).toLocaleString()):'Not saved to a file yet.'}</p></section>`;
@@ -1144,7 +1276,7 @@ document.addEventListener('click',e=>{
     case'setstart':{const v=document.getElementById('start-quick').value;if(v){ST.start=v;save();render()}break}
     case'markdone':ST.done[dkey(d)]=Date.now();save();render();break;
     case'undone':delete ST.done[dkey(d)];save();render();break;
-    case'reset':if(!resetArm){resetArm=true;render()}else{resetArm=false;const keep=ST.settings,st=ST.start;adopt({settings:keep,start:st});delete ST.live;save();LS.del('sc90.live');render()}break;
+    case'reset':if(!resetArm){resetArm=true;render()}else{resetArm=false;const keep=ST.settings,st=ST.start,ml=MS();adopt({settings:keep,start:st,meals:{goal:ml.goal,veg:ml.veg}});delete ST.live;save();LS.del('sc90.live');render()}break;
     case'exit':writeLive();DEMO.stop();hush();releaseWake();view='home';P=null;render();window.scrollTo(0,0);break;
     case'main':{
       unlockAudio();const s=cur(),ph=P.phase;
@@ -1158,6 +1290,12 @@ document.addEventListener('click',e=>{
     case'skip':hush();if(P.idx>=P.sess.steps.length-1){finishArm=true;renderPlayer()}else{P.idx++;P.phase='ready';writeLive();renderPlayer();const s=cur();say(`${s.name}. ${s.label}.`)}break;
     case'startnow':startWork();break;
     case'export':exportProgress();break;
+    case'meals':view='meals';mealDay=null;render();window.scrollTo(0,0);break;
+    case'mealday':mealDay=b.dataset.date;render();break;
+    case'mealweek':mealDay=iso(addDays(mealDay?parseIso(mealDay):today0(),+b.dataset.n));render();break;
+    case'ate':{const k=iso(mealDay?parseIso(mealDay):today0()),s=new Set(MS().ate[k]||[]),i=+b.dataset.slot;s.has(i)?s.delete(i):s.add(i);ST.meals.ate[k]=[...s].sort();save();render();break}
+    case'swap':{const dt=mealDay?parseIso(mealDay):today0(),i=+b.dataset.slot,o=mealOpts(i),c=mealFor(dt,i),j=(o.findIndex(x=>x.id===c.id)+1)%o.length;let nx=o[j];if(i>=3){const other=mealFor(dt,i===3?4:3);if(nx.id===other.id)nx=o[(j+1)%o.length]}ST.meals.swap[iso(dt)+':'+i]=nx.id;save();render();break}
+    case'unswap':{const k=iso(mealDay?parseIso(mealDay):today0());for(const x in MS().swap)if(x.startsWith(k+':'))delete ST.meals.swap[x];save();render();break}
     case'pausecount':togglePause();break;
     case'tip':tipOpen=!tipOpen;renderPlayer();break;
     case'list':listOpen=!listOpen;renderPlayer();break;
@@ -1175,6 +1313,8 @@ document.addEventListener('change',e=>{
   if(t.id==='start-date'){ST.start=t.value||null;save();render()}
   if(t.id==='import-file'){importProgress(t.files&&t.files[0]);t.value=''}
   if(t.dataset&&t.dataset.set){ST.settings[t.dataset.set]=t.checked;save()}
+  if(t.id==='meal-goal'){const v=Math.round(+t.value);if(v>=1000&&v<=5000){MS().goal=v;save();render()}}
+  if(t.id==='meal-veg'){MS().veg=t.checked;save();render()}
 });
 let noteT=null;
 document.addEventListener('input',e=>{
