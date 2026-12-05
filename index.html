@@ -270,6 +270,10 @@ textarea{width:100%;min-height:80px;resize:vertical}
 .shop{list-style:none;margin:0;padding:0;display:grid;gap:0;font-size:.9rem}
 .shop li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
 .shop li:last-child{border-bottom:0}
+.shop li{align-items:center;padding:4px 0}
+.shop label{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:40px;cursor:pointer}
+.shop input{width:22px;height:22px;flex:none;accent-color:var(--good);margin:0}
+.shop li.got span{text-decoration:line-through;color:var(--muted)}
 .warnt strong{color:var(--warn)}
 </style>
 
@@ -903,7 +907,7 @@ const MEALWEEK=[
 ];
 const MEALVEG=['b1','l4','d4','s2','s6'];
 const MEAL={};for(const k in MEALS)for(const m of MEALS[k])MEAL[m.id]=m;
-const MS=()=>{ST.meals=Object.assign({goal:1700,veg:false,swap:{},ate:{}},ST.meals||{});return ST.meals};
+const MS=()=>{ST.meals=Object.assign({goal:1700,veg:false,swap:{},ate:{},got:{}},ST.meals||{});return ST.meals};
 let mealDay=null;
 const wdIdx=dt=>(dt.getDay()+6)%7;
 const addDays=(dt,n)=>{const t=new Date(dt);t.setDate(t.getDate()+n);return t};
@@ -944,8 +948,8 @@ function renderMeals(){
   });
   const wk=[0,1,2,3,4,5,6].map(i=>addDays(mon,i));
   const batch=[...new Set(wk.flatMap(d=>dayMeals(d).filter(x=>x.batch).map(x=>x.id)))].map(id=>{const c=wk.reduce((s,d)=>s+dayMeals(d).filter(x=>x.id===id).length,0);return `<li><b>${esc(MEAL[id].n)}</b> × ${c} portions. Cook once on Sunday, keep in the fridge up to 3 days or freeze.</li>`});
-  html+=`<details class="fold"><summary>Buy for ${esc(fmtDate(dt))}</summary><div class="foldbody"><p class="muted" style="font-size:.85rem">Everything this day's meals and snacks need. Skip what you already have.</p>${shopList([dt])}</div></details>`;
-  html+=`<details class="fold"><summary>Shopping list for this week</summary><div class="foldbody">${shopList(wk)}</div></details>`;
+  html+=`<details class="fold"><summary>Buy for ${esc(fmtDate(dt))}</summary><div class="foldbody"><p class="muted" style="font-size:.85rem">Everything this day's meals and snacks need. Tick items as you buy them.</p>${shopList([dt],'d'+key)}</div></details>`;
+  html+=`<details class="fold"><summary>Shopping list for this week</summary><div class="foldbody">${shopList(wk,'w'+iso(mon))}</div></details>`;
   html+=`<details class="fold"><summary>Cooking tips</summary><div class="foldbody"><ul class="rules">${batch.join('')}<li>Boil a batch of eggs and cook a pot of rice or quinoa at the start of the week.</li><li>Weigh oil with a teaspoon. 1 tbsp is about 120 kcal.</li><li>Season freely: herbs, spices, lemon, garlic, chilli, vinegar are almost free.</li><li>Drink 2–3 L of water a day; more on training days.</li></ul></div></details>`;
   html+=`<details class="fold"><summary>Meal settings</summary><div class="settings">
   <div class="set"><label for="meal-goal">Daily calorie goal<small>Plan days are built around 1700 kcal</small></label><input type="number" id="meal-goal" inputmode="numeric" min="1200" max="4000" step="50" value="${m.goal}" style="width:96px"></div>
@@ -954,11 +958,13 @@ function renderMeals(){
   html+=`<p class="muted" style="font-size:.8rem">Going from about 2500 to 1700 kcal is a deficit of roughly 800 kcal a day, around 0.5–0.8 kg a week. Calories are approximate. Weigh yourself once a week; if you feel weak in training, add a snack. This is general guidance, not medical advice.</p></main>`;
   app.innerHTML=html;
 }
-function shopList(days){
+function shopList(days,lk){
   const map=new Map();
   for(const d of days)for(const x of dayMeals(d))for(const[a,u,it]of x.ing){const k=it+'|'+(a==null?'':u);const o=map.get(k)||{it,u,a:0,tt:a==null};if(a!=null)o.a+=a;map.set(k,o)}
   const rows=[...map.values()].sort((p,q)=>p.it.localeCompare(q.it));
-  return `<ul class="shop">${rows.map(o=>`<li><span>${esc(o.it)}</span><span class="num muted">${o.tt?'to taste':amt(Math.round(o.a*100)/100,o.u)}</span></li>`).join('')}</ul>`;
+  const got=new Set(MS().got[lk]||[]);
+  const left=rows.filter(o=>!got.has(o.it+'|'+o.u)).length;
+  return `<p class="muted num shopleft" style="font-size:.82rem">${left} of ${rows.length} left to buy</p><ul class="shop">${rows.map(o=>{const k=o.it+'|'+o.u,on=got.has(k);return `<li class="${on?'got':''}"><label><input type="checkbox" data-got="${esc(lk)}" data-k="${esc(k)}" ${on?'checked':''}><span>${esc(o.it)}</span></label><span class="num muted">${o.tt?'to taste':amt(Math.round(o.a*100)/100,o.u)}</span></li>`}).join('')}</ul>`;
 }
 
 /* ============================== VIEWS ============================== */
@@ -1314,6 +1320,7 @@ document.addEventListener('change',e=>{
   if(t.id==='import-file'){importProgress(t.files&&t.files[0]);t.value=''}
   if(t.dataset&&t.dataset.set){ST.settings[t.dataset.set]=t.checked;save()}
   if(t.id==='meal-goal'){const v=Math.round(+t.value);if(v>=1000&&v<=5000){MS().goal=v;save();render()}}
+  if(t.dataset&&t.dataset.got){const g=MS().got,l=t.dataset.got,s=new Set(g[l]||[]);t.checked?s.add(t.dataset.k):s.delete(t.dataset.k);if(s.size)g[l]=[...s];else delete g[l];save();const ul=t.closest('.shop');t.closest('li').classList.toggle('got',t.checked);const left=ul.querySelectorAll('li:not(.got)').length;ul.previousElementSibling.textContent=`${left} of ${ul.children.length} left to buy`}
   if(t.id==='meal-veg'){MS().veg=t.checked;save();render()}
 });
 let noteT=null;
