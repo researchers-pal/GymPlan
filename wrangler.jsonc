@@ -1,0 +1,11 @@
+// Cloudflare Workers config: serves the static site in ./deploy as the "gymplan" Worker.
+// Rebuild deploy/ with `python3 build_deploy.py` before committing changes to index.html.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gymplan",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./deploy",
+    "not_found_handling": "single-page-application"
+  }
+}
