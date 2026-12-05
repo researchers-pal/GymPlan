@@ -7,5 +7,7 @@
   "assets": {
     "directory": "./deploy",
     "not_found_handling": "single-page-application"
-  }
+  },
+  // Needed for pull-request builds, which run `npx wrangler preview`.
+  "previews": {}
 }
