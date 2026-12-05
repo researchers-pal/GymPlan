@@ -1,5 +1,5 @@
 // Offline support: the trainer keeps working with no signal in the gym.
-const CACHE = 'sc90-c5b528df90';
+const CACHE = 'sc90-78b7a8fdc9';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
